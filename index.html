@@ -200,7 +200,11 @@ const rbBounds=d=>{const st=rbEnv(d)==='street',k=kf(d),a=abs(d),hi=mix(st?4.4:7
 /* Garage : une voie s'écarte à droite, traverse l'atelier (d = 0) et rejoint la route */
 let GA=null;
 const GZ=70,gE=()=>GA.e,gLane=d=>GA.e-1.8+8*sm((GZ-abs(d))/45);
-const garage=()=>{const p=G.hp<50?.9:.4+.3*G.noG;if(random()<p){G.noG=0;GA={c:G.s+200,e:G.env==='street'?5.4:8.3,in:false,t:0}}else G.noG++};
+const garage=()=>{let ok;
+  if(G.env==='street'){ // rue à deux voies : exactement une fois sur deux (un garage par paire de rues, ordre au hasard)
+    if(G.pair==null){ok=random()<.5;G.pair=!ok}else{ok=G.pair;G.pair=null}}
+  else ok=random()<(G.hp<50?.9:.4+.3*G.noG);
+  if(ok){G.noG=0;GA={c:G.s+200,e:G.env==='street'?5.4:8.3,in:false,t:0}}else G.noG++};
 // position réelle d'une voiture du trafic (t.x = sa voie sur route droite)
 const tpos=t=>{if(t.free)return t.x;const e=envAt(t.s),k=rk(t.s);
   if(t.on){const b=e==='street'?t.x:-18;return mix(b,ROUT,k)}
@@ -492,7 +496,7 @@ const hud=()=>{
 const inp={steer:0,gas:0,brk:0,ang:0,grab:null,keys:{}};
 
 const reset=()=>{[...traffic,...cops,...blocks].forEach(drop);traffic=[];cops=[];blocks=[];
-  Object.assign(G,{v:34,s:0,x:1.8,lv:0,hp:100,arr:0,bonus:0,combo:0,comboT:0,shake:0,rel:0,block:1500,copT:0,spin:0,lvl:1,endT:0,env:'road',city:'',jn:650,rbn:1e9,onD:0,noG:0,inv:0});J=RB=GA=null;
+  Object.assign(G,{v:34,s:0,x:1.8,lv:0,hp:100,arr:0,bonus:0,combo:0,comboT:0,shake:0,rel:0,block:1500,copT:0,spin:0,lvl:1,endT:0,env:'road',city:'',jn:650,rbn:1e9,onD:0,noG:0,inv:0,pair:null});J=RB=GA=null;
   signs.forEach((g,i)=>g.s=220+i*520);K=Kt=0;kNext=200;
   for(let s=45;s<130;s+=20)spawn(s);addCop();cops[0].s=-34};
 const crash=(rel,side)=>{G.hp-=side?12:16+rel*.8;G.shake=side?.5:1.2;G.combo=0;SND.hit(side?.35:1);try{navigator.vibrate?.(side?40:140)}catch{}
