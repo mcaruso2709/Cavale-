@@ -59,6 +59,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #hud.swap #wheel{left:auto;right:14px;margin-left:0;margin-right:var(--r,0px)}
 #hud.swap #ped{right:auto;left:12px;margin-right:0;margin-left:var(--l,0px)}
 #hud.swap #speed{right:auto;left:16px;text-align:left;margin-right:0;margin-left:var(--l,0px)}
+#ped.inv{flex-direction:row-reverse}
 @media(max-height:480px){#wheel{width:min(46vh,186px)}#gas{height:122px}#brk{height:92px}#speed{bottom:158px}#sign{top:14px}#msg{top:18%}}
 </style>
 <div id="hud" hidden>
@@ -103,7 +104,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #pause h1{margin-bottom:18px}
 #pause h2{font-size:17px;font-weight:800;margin:0 0 7px}
 #pause .seg{margin-bottom:18px}
-@media(max-height:480px){#pause h1{font-size:34px;margin-bottom:8px}#pause .set{display:grid;grid-template-columns:1fr 1fr;gap:14px}#pause .seg{margin-bottom:12px}}
+@media(max-height:480px){#pause h1{font-size:34px;margin-bottom:8px}#pause>div{max-width:680px}#pause .set{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#pause h2{font-size:14px}#pause .seg button{font-size:14px;padding-inline:2px}#pause .seg{margin-bottom:12px}}
 #res{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 20px}
 #res b{display:block;font-size:27px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
 #res span{font-size:14px}
@@ -122,6 +123,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="scr" id="pause" hidden><div><h1>Pause</h1>
   <div class="set">
     <div><h2 id="hv">Position du volant</h2><div class="seg" role="group" aria-labelledby="hv"><button id="v0" aria-pressed="true">À gauche</button><button id="v1" aria-pressed="false">À droite</button></div></div>
+    <div><h2 id="ha">Position de l'accélérateur</h2><div class="seg" role="group" aria-labelledby="ha"><button id="a0" aria-pressed="false">À gauche</button><button id="a1" aria-pressed="true">À droite</button></div></div>
     <div><h2 id="hs">Son</h2><div class="seg" role="group" aria-labelledby="hs"><button id="p0" aria-pressed="true">Ma musique</button><button id="p1" aria-pressed="false">Son du jeu</button></div></div>
   </div>
   <button class="go" id="resume">Reprendre</button></div></div>
@@ -659,7 +661,7 @@ wh.addEventListener('pointermove',e=>{if(e.pointerId!==inp.grab)return;const a=a
 for(const n of['pointerup','pointercancel','lostpointercapture'])wh.addEventListener(n,e=>{if(e.pointerId===inp.grab)inp.grab=null});
 const pd=$('ped'),pts=new Map();
 const calc=()=>{inp.gas=inp.brk=0;for(const x of pts.values())inp[x]=1};
-const which=e=>{const a=$('brk').getBoundingClientRect(),b=$('gas').getBoundingClientRect();return e.clientX<(a.right+b.left)/2?'brk':'gas'};
+const which=e=>{const a=$('brk').getBoundingClientRect(),b=$('gas').getBoundingClientRect();const A=(a.left+a.right)/2,B=(b.left+b.right)/2;return abs(e.clientX-A)<abs(e.clientX-B)?'brk':'gas'};
 pd.addEventListener('pointerdown',e=>{e.preventDefault();cap(pd,e);pts.set(e.pointerId,which(e));calc()});
 pd.addEventListener('pointermove',e=>{if(pts.has(e.pointerId)){pts.set(e.pointerId,which(e));calc()}});
 for(const n of['pointerup','pointercancel','lostpointercapture'])pd.addEventListener(n,e=>{pts.delete(e.pointerId);calc()});
@@ -682,6 +684,10 @@ const side1=right=>{$('hud').classList.toggle('swap',right);$('v0').setAttribute
 const setSide=right=>{side1(right);try{localStorage.setItem('cavale-volant',right?'droite':'gauche')}catch{}};
 $('v0').onclick=()=>setSide(false);$('v1').onclick=()=>setSide(true);
 {let v='';try{v=localStorage.getItem('cavale-volant')}catch{}side1(v==='droite')}
+const gasSide=left=>{$('ped').classList.toggle('inv',left);$('a0').setAttribute('aria-pressed',left);$('a1').setAttribute('aria-pressed',!left)};
+const setGas=left=>{gasSide(left);try{localStorage.setItem('cavale-gaz',left?'gauche':'droite')}catch{}};
+$('a0').onclick=()=>setGas(true);$('a1').onclick=()=>setGas(false);
+{let v='';try{v=localStorage.getItem('cavale-gaz')}catch{}gasSide(v==='gauche')}
 document.addEventListener('visibilitychange',()=>document.hidden&&pauseGame());
 
 /* ---------- Boucle ---------- */
@@ -703,6 +709,8 @@ const quality=ms=>{if(Q.stop||G.mode!=='play')return;if(Q.skip-->0)return;if(ms>
   if(Q.prev&&avg>Q.prev*.92){PR=Q.pr;R.setPixelRatio(PR);size();Q.stop=true;return}
   if(avg>19.5&&PR>1){Q.prev=avg;Q.pr=PR;PR=max(1,PR-.35);R.setPixelRatio(PR);size()}else Q.prev=0};
 
+// tourner le téléphone vide l'image : on redessine même en pause
+addEventListener('resize',()=>{if(G.mode==='pause'||G.mode==='over')draw()});
 let last=0,soft=1/60;const loop=t=>{if(window.__stop)return;requestAnimationFrame(loop);const raw=t-last;last=t;let dt=min(.05,raw/1000||0);quality(raw);
   soft+=(dt-soft)*.25;if(abs(dt-soft)<.006)dt=soft; // lisse les petits écarts entre images
   if(G.mode==='pause'||G.mode==='over')return;
